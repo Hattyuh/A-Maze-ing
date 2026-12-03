@@ -1,10 +1,21 @@
-from pydantic import BaseModel, Field, model_validator, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    model_validator,
+    field_validator,
+    FilePath,
+    ConfigDict
+)
 import sys
-from typing import Self
+from typing import Self, Any
 
 
-class MazeConfig(BaseModel):
-    config_file: str
+class InternalConfig(BaseModel):
+    config_file: FilePath
+
+
+class UserConfig(BaseModel):
+    model_config = ConfigDict(validate_assignment=True)
     width: int = Field(gt=0)
     height: int = Field(gt=0)
     entry: tuple[int, int]
@@ -59,11 +70,20 @@ class MazeConfig(BaseModel):
 
     @field_validator("entry", "exit", mode="before")
     @classmethod
-    def validate_coordinates(cls, value: str) -> tuple[int, int]:
+    def validate_coordinates(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         coordinates: list[str] = value.split(",", 1)
         if len(coordinates) != 2 or "," in coordinates[1]:
             raise ValueError(f"{value} is wrong")
-        return (int(coordinates[0]), int(coordinates[1]))
+        return (coordinates[0], coordinates[1])
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def validate_seed(cls, value: Any) -> Any:
+        if value == "None":
+            return None
+        return value
 
 
 # This gets configurations from the configuration file for use
@@ -102,8 +122,16 @@ def config_to_dict(config: str) -> dict[str, str]:
     return config_dict
 
 
-def config_to_string(config: dict[str, str]) -> str:
-    pass
+def config_to_string(config: UserConfig) -> str:
+    config_dict: dict[str, Any] = config.model_dump()
+    config_string: str = ""
+    for key, value in config_dict.items():
+        if isinstance(value, tuple):
+            setting: str = str(value[0]) + "," + str(value[1])
+        else:
+            setting = str(value)
+        config_string += key + "=" + setting + "\n"
+    return config_string
 
 
 # This loads in the configurations by modifying the config file
