@@ -1,21 +1,7 @@
 from sys import argv, exit
 import config_manager
 from pydantic import ValidationError
-
-
-def show_file_show_config(
-        file: str,
-        config: config_manager.UserConfig
-) -> None:
-    print("File content: \n", config_manager.read_config(file))
-    print("Config content: \n", config.model_dump())
-
-
-def change_config(
-        config: config_manager.UserConfig
-) -> config_manager.UserConfig:
-    config.width = 10
-    return config
+from maze import Maze
 
 
 def main(args: list[str]) -> int:
@@ -35,26 +21,36 @@ def main(args: list[str]) -> int:
         return 2
     try:
         config = config_manager.UserConfig.model_validate(data)
+        new_maze = Maze(config, config_manager.InternalConfig.model_validate({"config_file": file_name}))
     except ValidationError as error:
         for e in error.errors():
             if e["loc"]:
                 print(f"{e["loc"][0]} error: ")
             print(f"{e["msg"].removeprefix("Value error, ")}")
-            return 4
-    show_file_show_config(file_name, config)
+        return 4
+    # Test
+    new_maze.show_config()
     try:
-        change_config(config)
+        changes: dict[str, Any] = {
+            "width": 100,
+            "height": 100,
+            "exit": (12, 13),
+            "entry": (5, 4),
+            "seed": 2
+        }
+        new_maze.update_user_config(changes)
     except ValidationError as error:
         for e in error.errors():
             if e["loc"]:
                 print(f"{e["loc"][0]} error: ")
             print(f"{e["msg"].removeprefix("Value error, ")}")
-            return 5
+        return 5
+    print()
+    new_maze.show_config()
     config_manager.write_config(
         file_name,
-        config_manager.config_to_string(config)
+        config_manager.config_to_string(new_maze.user_config)
     )
-    show_file_show_config(file_name, config)
     return 0
 
 

@@ -19,33 +19,34 @@ class Maze:
             self,
             changes: dict[str, Any],
             config_mode: ConfigT
-    ) -> ConfigT | None:
+    ) -> ConfigT:
         config: dict[str, Any] = config_mode.model_dump()
-        try:
-            config.update(changes)
-            config_mode = type(config_mode).model_validate(config)
-            return config_mode
-        except ValidationError:
-            return None
+        config.update(changes)
+        config_mode = type(config_mode).model_validate(config)
+        return config_mode
 
-    def update_user_config(self, changes: dict[str, Any]) -> bool:
-        config: UserConfig | None = self._update_config(
+    def update_user_config(self, changes: dict[str, Any]) -> None:
+        self.user_config = self._update_config(
             changes, self.user_config
         )
-        if config is not None:
-            self.user_config = config
-            return True
-        return False
 
-    def update_internal_config(self, changes: dict[str, Any]) -> bool:
-        config: InternalConfig | None = self._update_config(
+    def update_internal_config(self, changes: dict[str, Any]) -> None:
+        self.internal_config = self._update_config(
             changes,
             self.internal_config
         )
-        if config is not None:
-            self.internal_config = config
-            return True
-        return False
+
+    def show_config(self) -> None:
+        config: dict[str, Any] = self.user_config.model_dump()
+        print("Showing Maze Configs:")
+        print("User Config:")
+        for key, value in config.items():
+            print(f"{key}: {value}")
+        config = self.internal_config.model_dump()
+        print("Internal Config:")
+        for key, value in config.items():
+            print(f"{key}: {value}")
+
 
     class Cell:
         def __init__(self) -> None:
