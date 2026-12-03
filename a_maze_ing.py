@@ -29,13 +29,13 @@ def main(args: list[str]) -> int:
             print(f"{e["msg"].removeprefix("Value error, ")}")
         return 4
     # Test
-    new_maze.show_config()
+    # new_maze.show_config()
     try:
         changes: dict[str, Any] = {
-            "width": 100,
-            "height": 100,
-            "exit": (12, 13),
-            "entry": (5, 4),
+            "width": 6,
+            "height": 6,
+            "exit": (1, 2),
+            "entry": (2, 2),
             "seed": 2
         }
         new_maze.update_user_config(changes)
@@ -46,7 +46,10 @@ def main(args: list[str]) -> int:
             print(f"{e["msg"].removeprefix("Value error, ")}")
         return 5
     print()
-    new_maze.show_config()
+    # new_maze.show_config()
+    print("Maze Grid:")
+    new_maze.generate_maze()
+    new_maze.show_grid()
     config_manager.write_config(
         file_name,
         config_manager.config_to_string(new_maze.user_config)
