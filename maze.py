@@ -1,9 +1,34 @@
 from config_manager import UserConfig, InternalConfig
 from pydantic import ValidationError
 from typing import Any, TypeVar
+from enum import IntFlag
 
 
 ConfigT = TypeVar("ConfigT", UserConfig, InternalConfig)
+
+
+class Wall(IntFlag):
+    NORTH = 0b0001
+    EAST = 0b0010
+    SOUTH = 0b0100
+    WEST = 0b1000
+
+
+class Cell:
+    def __init__(self, pos: tuple[int, int]) -> None:
+        self.pos: tuple[int, int] = pos
+        self.walls: int = 0b1111
+        self.visited: bool = False
+        self.blocked: bool = False
+
+    def is_wall_up(self, wall: Wall) -> bool:
+        return bool(self.walls & wall)
+    
+    def remove_wall(self, wall: Wall) -> None:
+        self.walls &= (~ wall)
+
+    def add_wall(self, wall: Wall) -> None:
+        self.walls |= wall
 
 
 class Maze:
@@ -73,11 +98,24 @@ class Maze:
         self.grid = self.create_grid()
         self.place_42_pattern()
         self.generation_algorithm()
-
-
-class Cell:
-    def __init__(self, pos: tuple[int, int]) -> None:
-        self.pos: tuple[int, int] = pos
-        self.walls: int = 0b1111
-        self.visited: bool = False
-        self.blocked: bool = False
+    
+    def get_cell_neighbor(self, cell: Cell, direction: Wall) -> Cell | None:
+        if not isinstance(direction, Wall):
+            return None
+        if direction == Wall.NORTH:
+            coordinates: tuple[int, int] = (cell.pos[0], cell.pos[1] - 1)
+        elif direction == Wall.EAST:
+            coordinates = (cell.pos[0] + 1, cell.pos[1])
+        elif direction == Wall.SOUTH:
+            coordinates = (cell.pos[0], cell.pos[1] + 1)
+        elif direction == Wall.WEST:
+            coordinates = (cell.pos[0] - 1, cell.pos[1])
+        else:
+            return None
+        if (
+            not 0 <= coordinates[0] < self.user_config.width
+            or
+            not 0 <= coordinates[1] < self.user_config.height
+        ):
+            return None
+        return self.grid[coordinates[1]][coordinates[0]]
