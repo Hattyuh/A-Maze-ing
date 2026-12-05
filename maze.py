@@ -1,7 +1,7 @@
 from config_manager import UserConfig, InternalConfig
 from pydantic import ValidationError
 from typing import Any, TypeVar
-from enum import IntFlag
+from enum import IntFlag, Enum
 
 
 ConfigT = TypeVar("ConfigT", UserConfig, InternalConfig)
@@ -14,6 +14,14 @@ class Wall(IntFlag):
     WEST = 0b1000
 
 
+WALL_PAIRS: dict[Wall, Wall] = {
+    Wall.NORTH: Wall.SOUTH,
+    Wall.EAST: Wall.WEST,
+    Wall.SOUTH: Wall.NORTH,
+    Wall.WEST: Wall.EAST
+}
+
+
 class Cell:
     def __init__(self, pos: tuple[int, int]) -> None:
         self.pos: tuple[int, int] = pos
@@ -23,7 +31,10 @@ class Cell:
 
     def is_wall_up(self, wall: Wall) -> bool:
         return bool(self.walls & wall)
-    
+
+    def is_available(self) -> bool:
+        return (not self.blocked and not self.visited)
+
     def remove_wall(self, wall: Wall) -> None:
         self.walls &= (~ wall)
 
@@ -87,7 +98,7 @@ class Maze:
 
     def generation_algorithm(self) -> None:
         pass
-    
+
     def show_grid(self) -> None:
         for row in self.grid:
             for cell in row:
@@ -98,7 +109,7 @@ class Maze:
         self.grid = self.create_grid()
         self.place_42_pattern()
         self.generation_algorithm()
-    
+
     def get_cell_neighbor(self, cell: Cell, direction: Wall) -> Cell | None:
         if not isinstance(direction, Wall):
             return None
@@ -114,8 +125,25 @@ class Maze:
             return None
         if (
             not 0 <= coordinates[0] < self.user_config.width
-            or
-            not 0 <= coordinates[1] < self.user_config.height
+            or not 0 <= coordinates[1] < self.user_config.height
         ):
             return None
         return self.grid[coordinates[1]][coordinates[0]]
+
+    def get_available_neighbors(self, cell: Cell) -> list[tuple[Wall, Cell]]:
+        available_neighbors: list[tuple[Wall, Cell]] = []
+        for direction in Wall:
+            neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+            if neighbor is not None and neighbor.is_available():
+                available_neighbors.append((direction, neighbor))
+        return available_neighbors
+
+    def connect_cells(self, cell: Cell, direction: Wall) -> None:
+        neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+        if (
+            neighbor is not None
+            and not neighbor.blocked
+            and not cell.blocked
+        ):
+            cell.remove_wall(direction)
+            neighbor.remove_wall(WALL_PAIRS[direction])
