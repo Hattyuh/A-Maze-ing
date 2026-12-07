@@ -1,5 +1,6 @@
 from config_manager import UserConfig, InternalConfig
 from maze_grid import Grid
+from maze_generator import MazeGenerator
 from typing import Any, TypeVar
 
 
@@ -54,6 +55,11 @@ class Maze:
             self.user_config.exit
         )
 
+    def generate_maze(self) -> None:
+        generator = MazeGenerator(self.grid, self.user_config.seed)
+        if self.user_config.perfect:
+            generator.generate_perfect(self.user_config.entry)
+
     def show_config(self) -> None:
         config: dict[str, Any] = self.user_config.model_dump()
         print("Showing Maze Configs:")
@@ -77,4 +83,10 @@ class Maze:
                 else:
                     c = "o"
                 print(f"{c}", end="")
+            print()
+    
+    def show_walls(self) -> None:
+        for row in self.grid.cells:
+            for cell in row:
+                print(f"{cell.walls:X}", end="")
             print()

@@ -38,10 +38,10 @@ def main(args: list[str]) -> int:
     # new_maze.show_config()
     try:
         changes: dict[str, Any] = {
-            "width": 15,
-            "height": 15,
-            "exit": (4, 7),
-            "entry": (4, 6),
+            "width": 11,
+            "height": 9,
+            "exit": (3, 2),
+            "entry": (2, 2),
             "seed": 2
         }
         new_maze.update_user_config(changes)
@@ -55,12 +55,15 @@ def main(args: list[str]) -> int:
     # new_maze.show_config()
     print("\nMaze Grid:")
     new_maze.show_grid()
+    new_maze.show_walls()
     try:
         new_maze.update_maze()
+        new_maze.generate_maze()
     except ValueError as error:
         print(error)
     print("\nMaze Grid:")
     new_maze.show_grid()
+    new_maze.show_walls()
     config_manager.write_config(
         file_name,
         config_manager.config_to_string(new_maze.user_config)
