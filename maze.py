@@ -18,6 +18,7 @@ class Maze:
             self.user_config.width,
             self.user_config.height
         )
+        self.update_maze()
 
     def _update_config(
             self,
@@ -45,6 +46,14 @@ class Maze:
             self.user_config.height
         )
 
+    def update_maze(self) -> None:
+        self.update_grid()
+        self.grid.setup_grid(
+            self.internal_config.logo,
+            self.user_config.entry,
+            self.user_config.exit
+        )
+
     def show_config(self) -> None:
         config: dict[str, Any] = self.user_config.model_dump()
         print("Showing Maze Configs:")
@@ -55,9 +64,17 @@ class Maze:
         print("Internal Config:")
         for key, value in config.items():
             print(f"{key}: {value}")
-    
+
     def show_grid(self) -> None:
         for row in self.grid.cells:
             for cell in row:
-                print(f"{cell.pos}", end="")
+                if cell.entry:
+                    c: str = "E"
+                elif cell.exit:
+                    c = "X"
+                elif cell.blocked:
+                    c = "#"
+                else:
+                    c = "o"
+                print(f"{c}", end="")
             print()

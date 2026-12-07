@@ -2,6 +2,7 @@ from sys import argv, exit
 import config_manager
 from pydantic import ValidationError
 from maze import Maze
+from typing import Any
 
 
 def main(args: list[str]) -> int:
@@ -21,7 +22,12 @@ def main(args: list[str]) -> int:
         return 2
     try:
         config = config_manager.UserConfig.model_validate(data)
-        new_maze = Maze(config, config_manager.InternalConfig.model_validate({"config_file": file_name}))
+        new_maze = Maze(
+            config,
+            config_manager.InternalConfig.model_validate(
+                {"config_file": file_name}
+            )
+        )
     except ValidationError as error:
         for e in error.errors():
             if e["loc"]:
@@ -32,10 +38,10 @@ def main(args: list[str]) -> int:
     # new_maze.show_config()
     try:
         changes: dict[str, Any] = {
-            "width": 6,
-            "height": 6,
-            "exit": (1, 2),
-            "entry": (2, 2),
+            "width": 15,
+            "height": 15,
+            "exit": (4, 7),
+            "entry": (4, 6),
             "seed": 2
         }
         new_maze.update_user_config(changes)
@@ -47,8 +53,13 @@ def main(args: list[str]) -> int:
         return 5
     print()
     # new_maze.show_config()
-    print("Maze Grid:")
-    new_maze.generate_maze()
+    print("\nMaze Grid:")
+    new_maze.show_grid()
+    try:
+        new_maze.update_maze()
+    except ValueError as error:
+        print(error)
+    print("\nMaze Grid:")
     new_maze.show_grid()
     config_manager.write_config(
         file_name,

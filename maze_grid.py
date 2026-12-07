@@ -1,5 +1,6 @@
 from enum import IntFlag
 
+
 class Wall(IntFlag):
     NORTH = 0b0001
     EAST = 0b0010
@@ -21,6 +22,8 @@ class Cell:
         self.walls: int = 0b1111
         self.visited: bool = False
         self.blocked: bool = False
+        self.entry: bool = False
+        self.exit: bool = False
 
     def is_wall_up(self, wall: Wall) -> bool:
         return bool(self.walls & wall)
@@ -46,9 +49,86 @@ class Grid:
         for y in range(self.height):
             row: list[Cell] = []
             for x in range(self.width):
-                row.append(Cell((y, x)))
+                row.append(Cell((x, y)))
             grid.append(row)
         return grid
+
+    def _set_entry_point(self, entry_point: tuple[int, int]) -> None:
+        self.cells[entry_point[1]][entry_point[0]].entry = True
+
+    def _set_exit_point(self, exit_point: tuple[int, int]) -> None:
+        self.cells[exit_point[1]][exit_point[0]].exit = True
+
+    def _find_logo_position(
+            self,
+            logo: list[str],
+            logo_width: int,
+            logo_height: int
+    ) -> tuple[int, int] | None:
+        center: tuple[int, int] = (
+            (self.width - logo_width) // 2,
+            (self.height - logo_height) // 2
+        )
+        if self._can_place_logo(logo, center[0], center[1]):
+            return center
+        best_position: tuple[int, int] | None = None
+        best_distance: float = float("inf")
+        for y in range(1, self.height - logo_height):
+            for x in range(1, self.width - logo_width):
+                if self._can_place_logo(logo, x, y):
+                    distance: int = abs(center[0] - x) + abs(center[1] - y)
+                    if distance < best_distance:
+                        best_position = (x, y)
+                        best_distance = distance
+        return best_position
+
+    def _can_place_logo(
+        self,
+        logo: list[str],
+        start_x: int,
+        start_y: int
+    ) -> bool:
+        logo_width: int = len(logo[0])
+        logo_height: int = len(logo)
+        for y in range(logo_height):
+            for x in range(logo_width):
+                cell: Cell = self.cells[start_y + y][start_x + x]
+                if (
+                    logo[y][x] == "1"
+                    and (cell.entry or cell.exit)
+                ):
+                    return False
+        return True
+
+    def _set_logo(self, logo: list[str]) -> None:
+        logo_width: int = len(logo[0])
+        logo_height: int = len(logo)
+        if (
+            not logo_height <= self.height - 2
+            or not logo_width <= self.width - 2
+        ):
+            print("There is no space for the logo")
+            return
+        logo_pos: tuple[int, int] | None = self._find_logo_position(
+            logo, logo_width, logo_height
+        )
+        if not logo_pos:
+            raise ValueError("There is no possible logo position")
+        start_x, start_y = logo_pos
+        for y in range(logo_height):
+            for x in range(logo_width):
+                cell: Cell = self.cells[start_y + y][start_x + x]
+                cell.blocked = logo[y][x] == "1"
+
+    def setup_grid(
+        self,
+        logo: list[str],
+        entry_point: tuple[int, int],
+        exit_point: tuple[int, int]
+    ) -> None:
+        self._set_entry_point(entry_point)
+        self._set_exit_point(exit_point)
+        self._set_logo(logo)
 
     def get_cell_neighbor(self, cell: Cell, direction: Wall) -> Cell | None:
         if not isinstance(direction, Wall):

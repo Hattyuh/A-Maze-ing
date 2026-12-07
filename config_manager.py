@@ -12,6 +12,16 @@ from typing import Self, Any
 
 class InternalConfig(BaseModel):
     config_file: FilePath
+    logo: list[str] = [
+        "1010111",
+        "1010001",
+        "1110111",
+        "0010100",
+        "0010111"
+    ]
+    logo_color: str = "black"
+    wall_color: str = "white"
+    base_color: str = "grey"
 
 
 class UserConfig(BaseModel):
