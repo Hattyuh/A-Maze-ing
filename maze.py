@@ -75,6 +75,37 @@ class Maze:
     def solve_maze(self) -> None:
         self.solver.solve(self.user_config.entry)
 
+    def _build_output(self) -> str:
+        output: str = ""
+        for row in self.grid.cells:
+            for cell in row:
+                output += f"{cell.walls:X}"
+            output += "\n"
+        output += "\n"
+        output += f"{self.user_config.entry[0]}"
+        output += ","
+        output += f"{self.user_config.entry[1]}"
+        output += "\n"
+        output += f"{self.user_config.exit[0]}"
+        output += ","
+        output += f"{self.user_config.exit[1]}"
+        output += "\n"
+        output += f"{self.solver.solution_directions}"
+        output += "\n"
+        return output
+
+    def write_output_file(self) -> bool:
+        try:
+            with open(self.user_config.output_file, "w") as fd:
+                fd.write(self._build_output())
+                return True
+        except (OSError) as error:
+            print(
+                f"[STDERR] error write_output_file - {file} - {error}",
+                file=sys.stderr
+            )
+            return False
+
     def show_config(self) -> None:
         config: dict[str, Any] = self.user_config.model_dump()
         print("Showing Maze Configs:")
@@ -85,7 +116,6 @@ class Maze:
         print("Internal Config:")
         for key, value in config.items():
             print(f"{key}: {value}")
-
     def show_grid(self) -> None:
         for row in self.grid.cells:
             for cell in row:

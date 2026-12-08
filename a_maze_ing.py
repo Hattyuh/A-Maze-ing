@@ -5,6 +5,10 @@ from maze import Maze
 from typing import Any
 
 
+def test_output_file(maze: Maze) -> None:
+    maze.write_output_file()
+
+
 def test_solve(maze: Maze) -> None:
     for cell in maze.solver.solution_path:
         print(cell.walls, cell.pos)
@@ -103,6 +107,7 @@ def main(args: list[str]) -> int:
     new_maze.generate_maze()
     new_maze.show_walls()
     test_solve(new_maze)
+    test_output_file(new_maze)
     # config_manager.write_config(
     #    file_name,
     #    config_manager.config_to_string(new_maze.user_config)
