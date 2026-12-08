@@ -5,6 +5,45 @@ from maze import Maze
 from typing import Any
 
 
+def test_solve(maze: Maze) -> None:
+    for cell in maze.solver.solution_path:
+        print(cell.walls, cell.pos)
+    print("Solution:", maze.solver.solution_directions)
+    maze.solve_maze()
+    for cell in maze.solver.solution_path:
+        print(cell.walls, cell.pos)
+    print("Solution:", maze.solver.solution_directions)
+
+
+def test_open_areas(maze: Maze) -> None:
+    print(maze.grid is maze.generator.grid)
+    if maze.grid.get_open_cells():
+        for cell in maze.grid.get_open_cells():
+            print("Open cell:", cell.pos)
+            # create open area
+            maze.grid.create_open_area(cell)
+    else:
+        print("There are no open cells")
+    maze.show_walls()
+    if maze.grid.get_open_areas(maze.grid.get_open_cells()):
+        for cell in maze.grid.get_open_areas(maze.grid.get_open_cells()):
+            print("Open area:", cell.pos)
+    else:
+        print("There are no open areas")
+    for cell in maze.grid.get_open_cells():
+        print("Open cell:", cell.pos)
+    maze.generator.correct_open_areas(
+        maze.grid.get_open_areas(maze.grid.get_open_cells())
+    )
+    maze.show_walls()
+    if maze.grid.get_open_areas(maze.grid.get_open_cells()):
+        for cell in maze.grid.get_open_areas(maze.grid.get_open_cells()):
+            print("Open area:", cell.pos)
+    else:
+        print("There are no open areas")
+    print(maze.grid is maze.generator.grid)
+
+
 def main(args: list[str]) -> int:
     if len(args) != 2:
         print("Usage a_maze_ing.py <file>")
@@ -36,13 +75,18 @@ def main(args: list[str]) -> int:
         return 4
     # Test
     # new_maze.show_config()
+    print("\nMaze Walls:")
+    new_maze.generate_maze()
+    new_maze.show_walls()
+    # test_open_areas(new_maze)
     try:
         changes: dict[str, Any] = {
-            "width": 11,
-            "height": 9,
-            "exit": (3, 2),
-            "entry": (2, 2),
-            "seed": 2
+            "width": 9,
+            "height": 7,
+            "exit": (2, 5),
+            "entry": (0, 0),
+            "seed": 2,
+            "perfect": True
         }
         new_maze.update_user_config(changes)
     except ValidationError as error:
@@ -53,21 +97,16 @@ def main(args: list[str]) -> int:
         return 5
     print()
     # new_maze.show_config()
-    print("\nMaze Grid:")
-    new_maze.show_grid()
+    print("Maze is updated")
+    new_maze.update_maze()
+    print("\nMaze Walls:")
+    new_maze.generate_maze()
     new_maze.show_walls()
-    try:
-        new_maze.update_maze()
-        new_maze.generate_maze()
-    except ValueError as error:
-        print(error)
-    print("\nMaze Grid:")
-    new_maze.show_grid()
-    new_maze.show_walls()
-    config_manager.write_config(
-        file_name,
-        config_manager.config_to_string(new_maze.user_config)
-    )
+    test_solve(new_maze)
+    # config_manager.write_config(
+    #    file_name,
+    #    config_manager.config_to_string(new_maze.user_config)
+    # )
     return 0
 
 

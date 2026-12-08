@@ -31,6 +31,9 @@ class Cell:
     def is_available(self) -> bool:
         return (not self.blocked and not self.visited)
 
+    def is_dead_end(self) -> bool:
+        return self.walls.bit_count() == 3
+
     def remove_wall(self, wall: Wall) -> None:
         self.walls &= (~ wall)
 
@@ -167,3 +170,74 @@ class Grid:
         ):
             cell.remove_wall(direction)
             neighbor.remove_wall(WALL_PAIRS[direction])
+
+    def disconnect_cells(self, cell: Cell, direction: Wall) -> None:
+        neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+        if (
+            neighbor is not None
+            and not neighbor.blocked
+            and not cell.blocked
+        ):
+            cell.add_wall(direction)
+            neighbor.add_wall(WALL_PAIRS[direction])
+
+    def get_dead_ends(self) -> list[Cell]:
+        dead_ends: list[Cell] = []
+        for row in self.cells:
+            for cell in row:
+                if cell.is_dead_end():
+                    dead_ends.append(cell)
+        return dead_ends
+
+    def get_removable_walls(self, cell: Cell) -> list[Wall]:
+        removable_walls: list[Wall] = []
+        if cell.blocked:
+            return removable_walls
+        for direction in Wall:
+            if cell.is_wall_up(direction):
+                neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+                if neighbor is not None and not neighbor.blocked:
+                    removable_walls.append(direction)
+        return removable_walls
+
+    def get_open_cells(self) -> list[Cell]:
+        open_cells: list[Cell] = []
+        for row in self.cells:
+            for cell in row:
+                if cell.walls == 0:
+                    open_cells.append(cell)
+        return open_cells
+
+    def get_open_areas(self, open_cells: list[Cell]) -> list[Cell]:
+        open_areas: list[Cell] = []
+        for cell in open_cells:
+            wall_count: int = 0
+            for direction in Wall:
+                neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+                if neighbor is not None:
+                    for dir in Wall:
+                        if dir != direction and dir != WALL_PAIRS[direction]:
+                            if neighbor.is_wall_up(dir):
+                                wall_count += 1
+            if wall_count == 0:
+                open_areas.append(cell)
+        return open_areas
+
+    def create_open_area(self, cell: Cell) -> None:
+        for direction in Wall:
+            neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+            if neighbor is not None:
+                for dir in Wall:
+                    self.connect_cells(neighbor, dir)
+
+    def get_reachable_neighbors(self, cell: Cell) -> list[tuple[Wall, Cell]]:
+        reachable_neighbors: list[tuple[Wall, Cell]] = []
+        for direction in Wall:
+            if not cell.is_wall_up(direction):
+                neighbor: Cell | None = self.get_cell_neighbor(cell, direction)
+                if (
+                    neighbor is not None
+                    and not neighbor.is_wall_up(WALL_PAIRS[direction])
+                ):
+                    reachable_neighbors.append((direction, neighbor))
+        return reachable_neighbors
