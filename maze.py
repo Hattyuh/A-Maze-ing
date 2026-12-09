@@ -3,6 +3,7 @@ from maze_grid import Grid
 from maze_generator import MazeGenerator
 from maze_solver import MazeSolver
 from typing import Any, TypeVar
+import sys
 
 
 ConfigT = TypeVar("ConfigT", UserConfig, InternalConfig)
@@ -101,7 +102,7 @@ class Maze:
                 return True
         except (OSError) as error:
             print(
-                f"[STDERR] error write_output_file - {file} - {error}",
+                f"[STDERR] error write_output_file - {error}",
                 file=sys.stderr
             )
             return False
@@ -116,6 +117,7 @@ class Maze:
         print("Internal Config:")
         for key, value in config.items():
             print(f"{key}: {value}")
+
     def show_grid(self) -> None:
         for row in self.grid.cells:
             for cell in row:

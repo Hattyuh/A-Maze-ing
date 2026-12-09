@@ -2,7 +2,13 @@ from sys import argv, exit
 import config_manager
 from pydantic import ValidationError
 from maze import Maze
+# from maze_visualizer import MazeVisualizer
 from typing import Any
+
+
+# def test_visualizer(maze: Maze) -> None:
+#    v = MazeVisualizer(maze)
+#    v.run()
 
 
 def test_output_file(maze: Maze) -> None:
@@ -85,12 +91,12 @@ def main(args: list[str]) -> int:
     # test_open_areas(new_maze)
     try:
         changes: dict[str, Any] = {
-            "width": 9,
-            "height": 7,
+            "width": 20,
+            "height": 20,
             "exit": (2, 5),
             "entry": (0, 0),
-            "seed": 2,
-            "perfect": True
+            "seed": 1,
+            "perfect": False
         }
         new_maze.update_user_config(changes)
     except ValidationError as error:
@@ -112,6 +118,7 @@ def main(args: list[str]) -> int:
     #    file_name,
     #    config_manager.config_to_string(new_maze.user_config)
     # )
+    # test_visualizer(new_maze)
     return 0
 
 
