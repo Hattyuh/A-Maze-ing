@@ -1,7 +1,7 @@
-from config_manager import UserConfig, InternalConfig
-from maze_grid import Grid
-from maze_generator import MazeGenerator
-from maze_solver import MazeSolver
+from .config_manager import UserConfig, InternalConfig
+from .maze_grid import Grid
+from .maze_generator import MazeGenerator
+from .maze_solver import MazeSolver
 from typing import Any, TypeVar
 import sys
 
@@ -66,6 +66,9 @@ class Maze:
         )
         self._update_generator()
         self._update_solver()
+        self.generate_maze()
+        self.solve_maze()
+        self.write_output_file()
 
     def generate_maze(self) -> None:
         if self.user_config.perfect:
@@ -117,23 +120,3 @@ class Maze:
         print("Internal Config:")
         for key, value in config.items():
             print(f"{key}: {value}")
-
-    def show_grid(self) -> None:
-        for row in self.grid.cells:
-            for cell in row:
-                if cell.entry:
-                    c: str = "E"
-                elif cell.exit:
-                    c = "X"
-                elif cell.blocked:
-                    c = "#"
-                else:
-                    c = "o"
-                print(f"{c}", end="")
-            print()
-
-    def show_walls(self) -> None:
-        for row in self.grid.cells:
-            for cell in row:
-                print(f"{cell.walls:X}", end="")
-            print()

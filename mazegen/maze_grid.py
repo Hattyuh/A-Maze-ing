@@ -38,7 +38,7 @@ class Cell:
         self.walls &= (~ wall)
 
     def add_wall(self, wall: Wall) -> None:
-        self.walls |= wall
+        self.walls = self.walls | wall
 
 
 class Grid:

@@ -1,4 +1,4 @@
-from maze_grid import Cell, Grid, Wall
+from .maze_grid import Cell, Grid, Wall
 from random import Random
 
 
