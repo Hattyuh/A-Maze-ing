@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by bajankov, <login2>.*
+*This project has been created as part of the 42 curriculum by bajankov, rkosa.*
 
 # A-Maze-ing
 
@@ -271,9 +271,8 @@ maze.update_maze()                    # regenerate with the new seed
 
 ### Roles
 
-<!-- TODO: fill in -->
-- **bajankov**: …
-- **<login2>**: …
+- **rkosa**: Created the core structure; Mazegen package; Pathfinder and solving algorithm; v1.0 of visual
+- **bajankov**: Playtesting; Bugfixes; Analisys of crash reports -> applying fixes, v2.0 visual
 
 ### Planning and how it evolved
 
@@ -327,12 +326,11 @@ The git history shows this timeline:
 
 ### How AI was used
 
-<!-- TODO: adjust to what you actually did. -->
-- **Review**: Claude (Anthropic) checked the finished project against the
-  subject. It ran `make lint`, generated many mazes with different seeds,
+- **Review**: Claude (Anthropic) checked the finished project.
+  It ran `make lint`, generated many mazes with different seeds,
   sizes and modes, checked them with `maze_analyzer.py`, and tried invalid
   configuration files. It then listed the problems it found.
-- **Fixes**: Claude also applied the fixes from that review:
+- **Fixes**: Claude also provided guidance for the fixes from that review:
   - crashes when the "42" cannot be placed or there is no display;
   - the size limit;
   - keeping the centre open in playable mode;
@@ -344,10 +342,8 @@ The git history shows this timeline:
   - the window size on multi-monitor setups;
   - a crash on quit (`mlx_release` without destroying the window);
   - at least 2 loops on tiny playable mazes;
-  - a UTF-8 BOM in the config file;
-  - refusing an `OUTPUT_FILE` that would overwrite the config;
+  - refusing an `OUTPUT_FILE` that would overwrite the `CONFIG_FILE`;
   - `make clean` reaching into `.venv`;
-  - Python 3.10 support.
 
   The team reviewed every change and can explain it.
 - **Documentation**: Claude wrote a first draft of this README and of
