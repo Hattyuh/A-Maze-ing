@@ -44,18 +44,17 @@ make run                                # same as: .venv/bin/python3 a_maze_ing.
 .venv/bin/python3 a_maze_ing.py my.txt  # any other configuration file
 ```
 
-The program writes the output file, then opens the window. Pressing `R`
-also rewrites the output file with the new maze.
+The program generates a maze based on the configuration file, solves it and writes the results into the output file. After that it opens a new window for visualization.
 
-| Key     | Action                                  |
-|---------|-----------------------------------------|
-| `R`     | Generate a new maze (random seed)       |
-| `P`     | Show / hide the shortest path           |
-| `C`     | Next colour theme (walls, logo, path…)  |
-| `ESC`   | Quit (closing the window also quits)    |
+| Key     | Action                                                  |
+|---------|---------------------------------------------------------|
+| `R`     | Generate a new maze (random seed), modifies output file |
+| `P`     | Show / hide the shortest path                           |
+| `C`     | Next color theme (walls, logo, path…)                   |
+| `ESC`   | Quit (closing the window also quits)                    |
 
-The four themes are Techno, Japan, GT and MC. Each one sets its own colours
-for walls, the "42" cells, the entry, the exit and the path.
+There are four available color themes: Techno, Japan, GT and MC. 
+Each one sets its own colors for walls, the "42" cells, the entry, the exit and the path.
 
 ### Other Makefile rules
 
@@ -79,8 +78,8 @@ python3 subject/maze_analyzer.py maze.txt --max-dead-ends 0   # no-dead-end bonu
 ### Configuration file
 
 There is one `KEY=VALUE` pair per line. Keys are case-insensitive, spaces
-around `=` are ignored, lines starting with `#` are comments, and blank lines
-are skipped. A key may appear only once.
+around `=` are ignored, commented lines (starting with `#`), and blank lines
+are skipped. Inline comments and duplicated keys are invalid and causing either invalid syntax or duplication errors.
 
 | Key           | Required | Format               | Example                | Meaning                                   |
 |---------------|----------|----------------------|------------------------|-------------------------------------------|
@@ -90,7 +89,7 @@ are skipped. A key may appear only once.
 | `EXIT`        | yes      | `x,y`                | `EXIT=19,14`           | Exit cell, inside the maze, ≠ entry       |
 | `OUTPUT_FILE` | yes      | path                 | `OUTPUT_FILE=maze.txt` | Where the hex maze is written             |
 | `PERFECT`     | yes      | `True` / `False`     | `PERFECT=True`         | Perfect maze or playable board            |
-| `SEED`        | no       | integer or `None`    | `SEED=42`              | Same seed + same config → same maze       |
+| `SEED`        | optional       | integer or `None`    | `SEED=42`              | Same seed + same config → same maze       |
 
 Any other key is ignored.
 
