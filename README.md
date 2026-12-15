@@ -13,7 +13,7 @@ Two kinds of maze can be generated:
 
 - **Perfect** (`PERFECT=True`): exactly one path between any two cells, so
   exactly one path from entry to exit. There are no loops.
-- **Playable** (`PERFECT=False`, the default): a "braided" board meant for a
+- **Playable** (`PERFECT=False`): a "braided" board meant for a
   Pac-Man-like game. Every corridor can be reached, the four corners and the
   centre are open, there are several independent loops, and there are no
   dead ends.
@@ -89,7 +89,7 @@ are skipped. Inline comments and duplicated keys are invalid and causing either 
 | `EXIT`        | yes      | `x,y`                | `EXIT=19,14`           | Exit cell, inside the maze, ≠ entry       |
 | `OUTPUT_FILE` | yes      | path                 | `OUTPUT_FILE=maze.txt` | Where the hex maze is written             |
 | `PERFECT`     | yes      | `True` / `False`     | `PERFECT=True`         | Perfect maze or playable board            |
-| `SEED`        | optional       | integer or `None`    | `SEED=42`              | Same seed + same config → same maze       |
+| `SEED`        | optional | integer or `None`    | `SEED=42`              | Same seed + same config → same maze       |
 
 Any other key is ignored.
 
@@ -107,14 +107,14 @@ PERFECT=True
 The program never shows a raw Python error. Instead it prints a clear
 message on stderr and exits with a non-zero code:
 
-| Problem                                         | Exit code |
-|-------------------------------------------------|-----------|
-| Wrong number of arguments                       | 1         |
-| Config file cannot be read                      | 2         |
-| Bad syntax (`KEY VALUE`, empty value) or a duplicate key | 3 |
-| Missing key, wrong type, size out of range, entry/exit out of bounds, entry == exit | 4 |
-| Output file cannot be written                   | 5         |
-| No graphical display, or the maze is too big for the screen (the output file is still written) | 6 |
+| Problem                                                                                        | Exit code |
+|------------------------------------------------------------------------------------------------|-----------|
+| Wrong number of arguments                                                                      | 1         |
+| Config file cannot be read                                                                     | 2         |
+| Bad syntax (`KEY VALUE`, empty value) or a duplicate key                                       | 3         |
+| Missing key, wrong type, size out of range, entry/exit out of bounds, entry == exit            | 4         |
+| Output file cannot be written                                                                  | 5         |
+| No graphical display, or the maze is too big for the screen (the output file is still written) | 6         |
 
 If the maze is too small for the "42", or the "42" cannot be placed without
 covering the entry, the exit or (in playable mode) the centre, a warning is
@@ -143,8 +143,7 @@ path written with the letters `N E S W`. Every line ends with `\n`.
 
 ## Maze generation algorithm
 
-**Perfect mazes use an iterative recursive backtracker (randomised
-depth-first search):**
+**Perfect mazes use an iterative implementation of the recursive backtracking algorithm (randomized depth-first search):**
 
 1. All cells start with four walls. The "42" is placed as close to the
    centre as possible without covering the entry or the exit (and, in
@@ -152,7 +151,7 @@ depth-first search):**
    marked `blocked` and are never entered.
 2. Start at the entry cell and push it onto a stack.
 3. Look at the cell on top of the stack. If it has unvisited, non-blocked
-   neighbours, pick one at random, knock down the wall between them, and
+   neighbors, pick one at random, knock down the wall between them, and
    push it. Otherwise pop.
 4. When the stack is empty, every reachable cell has been visited exactly
    once. The result is a spanning tree of the grid, which is a perfect maze.
@@ -163,7 +162,7 @@ depth-first search):**
    leads to a normal (non-"42") cell. This opens loops and removes the dead
    end.
 2. After each change, look for open 3×3 areas: a cell with no walls whose
-   neighbours have no walls either. If one is found, close a random wall in
+   neighbors have no walls either. If one is found, close a random wall in
    it again. This keeps corridors at most 2 cells wide.
 3. On very small grids, braiding can leave fewer than 2 loops. In that case
    random internal walls are opened (never creating a 3×3 area) until there
@@ -178,7 +177,7 @@ fixed `SEED` always gives the same maze.
 
 ### Why this algorithm
 
-- The recursive backtracker is simple, fast (O(cells)), and easy to explain
+- The recursive back tracker is simple, fast (O(cells)), and easy to explain
   and debug. It makes long, winding corridors with few short branches, which
   looks good on screen.
 - It always gives a perfect maze, so `PERFECT=True` needs no extra work.
@@ -208,12 +207,10 @@ root.
 ```bash
 python3 -m venv venv && . venv/bin/activate
 pip install build
-python3 -m build              # writes dist/mazegen-1.0.0-py3-none-any.whl and .tar.gz
+python3 -m build --outdir .            # writes dist/mazegen-1.0.0-py3-none-any.whl and .tar.gz
 pip install dist/mazegen-1.0.0-py3-none-any.whl
 ```
-
-The package carries its own documentation (`mazegen/README.md`), which is
-also the long description of the wheel. Here is a summary.
+The package carries its own documentation (`mazegen/README.md`)
 
 ### Basic example
 
@@ -270,8 +267,8 @@ maze.update_maze()                    # regenerate with the new seed
 
 ### Roles
 
-- **rkosa**: Created the core structure; Mazegen package; Pathfinder and solving algorithm; v1.0 of visual
-- **bajankov**: Playtesting; Bugfixes; Analisys of crash reports -> applying fixes, v2.0 visual
+- **rkosa**: Designed and implemented the core architecture, maze generation and solving algorithms, configuration management, the reusable mazegen package, and the initial version (v1.0) of the visualization.
+- **bajankov**: Responsible for playtesting, bug fixing, analyzing crash reports, implementing fixes, and developing the second version (v2.0) of the visualization.
 
 ### Planning and how it evolved
 
@@ -284,11 +281,26 @@ The git history shows this timeline:
   and the refactor into the reusable `mazegen` package with its build
   configuration.
 
-<!-- TODO: describe the plan you had at the start and what changed. -->
+At the beginning, we wanted to create a program with a TUI, including a main menu and a settings menu. We wanted users to be able to modify and save the configuration while the program was running.
+As the project progressed, we decided to simplify our original plan and focus on the mandatory requirements first. We separated the maze generation, solving, configuration handling and visualization into different components.
+Instead of implementing a complex TUI, we created a graphical visualization using MiniLibX with simple keyboard controls.
+Towards the end of the project, we focused on testing, fixing bugs, improving error handling and creating a reusable Python package.
+
 
 ### What worked well / what could be improved
 
-<!-- TODO: your own reflections. -->
+#### What worked well:
+- Separating the program into different classes made the code easier to maintain and extend.
+- Using DFS for maze generation and BFS for finding the shortest path worked well.
+- The maze analyzer helped us verify the correctness of the generated mazes.
+- Creating a reusable Python package allowed us to separate the core functionality from the visualization.
+- Simplifying our original plan helped us focus on the mandatory requirements.
+#### What could be improved:
+- Better communication and a clearer distribution of tasks within the team.
+- More realistic planning and time management.
+- Testing edge cases earlier during development instead of leaving most of the testing until the end.
+- Writing documentation and docstrings alongside the implementation.
+- Checking compatibility between different operating systems and Python versions earlier.
 
 ### Tools used
 
@@ -348,3 +360,8 @@ The git history shows this timeline:
 - **Documentation**: Claude wrote a first draft of this README and of
   `mazegen/README.md` from the code and the subject. The team reviewed and
   completed them.
+
+### Known Issues
+- When changing the color theme or regenerating the maze, the text in the visualization may occasionally be displayed incorrectly or partially disappear.
+- This is a visual rendering issue and does not affect the maze generation or solving algorithms.
+- The exact cause of the rendering issue has not yet been identified.
