@@ -1,122 +1,115 @@
-from .config_manager import UserConfig, InternalConfig
-from .maze_grid import Grid
-from .maze_generator import MazeGenerator
-from .maze_solver import MazeSolver
-from typing import Any, TypeVar
+"""High-level maze: configuration, generation, solving and output file."""
+
 import sys
+from typing import Any
 
-
-ConfigT = TypeVar("ConfigT", UserConfig, InternalConfig)
+from .config_manager import InternalConfig, UserConfig
+from .maze_generator import MazeGenerator
+from .maze_grid import Grid
+from .maze_solver import MazeSolver
 
 
 class Maze:
+    """A generated and solved maze built from a ``UserConfig``.
+
+    Attributes:
+        user_config: Size, entry, exit, output file, mode and seed.
+        internal_config: Settings not read from the file (the "42" logo).
+        grid: The carved grid, rebuilt by ``update_maze``.
+        generator: The generator that carved ``grid``.
+        solver: The solver holding the shortest path of ``grid``.
+    """
+
     def __init__(
             self,
             user_config: UserConfig,
-            internal_config: InternalConfig
+            internal_config: InternalConfig | None = None
     ) -> None:
+        """Generate and solve a maze from the given configuration.
+
+        Args:
+            user_config: The validated maze settings.
+            internal_config: Extra settings; defaults to the "42" logo.
+        """
         self.user_config = user_config
-        self.internal_config = internal_config
-        # self.grid, self.generator, self.solver comes from here
+        self.internal_config = internal_config or InternalConfig()
         self.update_maze()
 
-    def _update_config(
-            self,
-            changes: dict[str, Any],
-            config_mode: ConfigT
-    ) -> ConfigT:
-        config: dict[str, Any] = config_mode.model_dump()
-        config.update(changes)
-        config_mode = type(config_mode).model_validate(config)
-        return config_mode
-
     def update_user_config(self, changes: dict[str, Any]) -> None:
-        self.user_config = self._update_config(
-            changes, self.user_config
-        )
+        """Replace some settings, validating the result.
 
-    def update_internal_config(self, changes: dict[str, Any]) -> None:
-        self.internal_config = self._update_config(
-            changes, self.internal_config
-        )
+        Call ``update_maze`` afterwards to apply them.
 
-    def _update_grid(self) -> None:
-        self.grid = Grid(
-            self.user_config.width,
-            self.user_config.height
-        )
+        Args:
+            changes: Field names and their new values.
 
-    def _update_generator(self) -> None:
-        self.generator = MazeGenerator(
-            self.grid,
-            self.user_config.seed
-        )
-
-    def _update_solver(self) -> None:
-        self.solver = MazeSolver(
-            self.grid
-        )
+        Raises:
+            pydantic.ValidationError: If the new settings are invalid.
+        """
+        config: dict[str, Any] = self.user_config.model_dump()
+        config.update(changes)
+        self.user_config = UserConfig.model_validate(config)
 
     def update_maze(self) -> None:
-        self._update_grid()
+        """Build a new grid, then generate and solve it."""
+        self.grid = Grid(self.user_config.width, self.user_config.height)
         self.grid.setup_grid(
             self.internal_config.logo,
             self.user_config.entry,
-            self.user_config.exit
+            self.user_config.exit,
+            keep_centre_open=not self.user_config.perfect
         )
-        self._update_generator()
-        self._update_solver()
+        self.generator = MazeGenerator(self.grid, self.user_config.seed)
+        self.solver = MazeSolver(self.grid)
         self.generate_maze()
         self.solve_maze()
-        self.write_output_file()
 
     def generate_maze(self) -> None:
+        """Carve the grid in the mode chosen by ``user_config.perfect``."""
         if self.user_config.perfect:
             self.generator.generate_perfect(self.user_config.entry)
         else:
             self.generator.generate_non_perfect(self.user_config.entry)
 
     def solve_maze(self) -> None:
+        """Compute a shortest path from the entry to the exit."""
         self.solver.solve(self.user_config.entry)
 
-    def _build_output(self) -> str:
-        output: str = ""
-        for row in self.grid.cells:
-            for cell in row:
-                output += f"{cell.walls:X}"
-            output += "\n"
-        output += "\n"
-        output += f"{self.user_config.entry[0]}"
-        output += ","
-        output += f"{self.user_config.entry[1]}"
-        output += "\n"
-        output += f"{self.user_config.exit[0]}"
-        output += ","
-        output += f"{self.user_config.exit[1]}"
-        output += "\n"
-        output += f"{self.solver.solution_directions}"
-        output += "\n"
-        return output
+    def to_hex(self) -> str:
+        """Return the maze in the output file format.
+
+        One hexadecimal digit per cell, one row per line, then an empty
+        line, the entry, the exit and the shortest path.
+        """
+        lines: list[str] = [
+            "".join(f"{cell.walls:X}" for cell in row)
+            for row in self.grid.cells
+        ]
+        entry_x, entry_y = self.user_config.entry
+        exit_x, exit_y = self.user_config.exit
+        lines += [
+            "",
+            f"{entry_x},{entry_y}",
+            f"{exit_x},{exit_y}",
+            self.solver.solution_directions,
+        ]
+        return "\n".join(lines) + "\n"
 
     def write_output_file(self) -> bool:
+        """Write ``to_hex()`` to ``user_config.output_file``.
+
+        Returns:
+            ``True`` on success, ``False`` if the file cannot be written
+            (the error is printed to stderr).
+        """
         try:
             with open(self.user_config.output_file, "w") as fd:
-                fd.write(self._build_output())
-                return True
-        except (OSError) as error:
+                fd.write(self.to_hex())
+            return True
+        except OSError as error:
             print(
-                f"[STDERR] error write_output_file - {error}",
+                f"Error: cannot write {self.user_config.output_file}: "
+                f"{error}",
                 file=sys.stderr
             )
             return False
-
-    def show_config(self) -> None:
-        config: dict[str, Any] = self.user_config.model_dump()
-        print("Showing Maze Configs:")
-        print("User Config:")
-        for key, value in config.items():
-            print(f"{key}: {value}")
-        config = self.internal_config.model_dump()
-        print("Internal Config:")
-        for key, value in config.items():
-            print(f"{key}: {value}")

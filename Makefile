@@ -17,7 +17,7 @@ debug:
 	$(PYTHON) -m pdb $(MAIN) $(CONFIG)
 
 clean:
-	find . -path '/$(VENV)' -prune -o -type d \
+	find . -path './$(VENV)' -prune -o -type d \
 	-name '__pycache__' -prune -exec rm -rf {} +
 	rm -rf .mypy_cache .pytest_cache
 

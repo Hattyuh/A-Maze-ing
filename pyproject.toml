@@ -6,7 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "mazegen"
 version = "1.0.0"
 description = "A reusable maze generator and solver"
-requires-python = ">=3.11"
+readme = "mazegen/README.md"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE.md"]
 dependencies = [
